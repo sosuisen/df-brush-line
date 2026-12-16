@@ -1,99 +1,172 @@
-//! A sample drawing function: a star.
-//!
-//! Change this file into your own drawing function. Write all your code in `src/`.
-//! The rules are in docs/rules.md.
+//! A drawing function for sss-zine: a horizontal line that looks drawn with a brush.
 
-use std::f64::consts::TAU;
+use std::f64::consts::{FRAC_PI_2, PI};
 use std::fmt::Write;
 
 use drawing_function_sdk::{Arguments, Choice, Color, Draw, Invalid, Seed, export};
 
-// The fields of this struct are the fields that the app shows, in this order.
-// `name` and `description` are what a user of the app reads.
-// Raise `plugin_version` when you change the fields or the picture of a
-// plugin that people already use.
+/// The values that the user gives for one brush line.
 #[derive(Arguments)]
 #[drawing_function(
-    name = "Star",
-    description = "Draws a star. Choose the number of its points.",
+    name = "筆の横線",
+    description = "筆で書いたように太さが変わる横線を描きます。",
     plugin_version = 1
 )]
-pub struct Star {
-    #[field(label = "Points", min = 3, max = 20, default = 5)]
-    points: i32,
-    #[field(label = "Depth", min = 0.1, max = 0.9, default = 0.5)]
-    depth: f64,
-    #[field(label = "Outline", default = Outline::None)]
-    outline: Outline,
-    #[field(label = "Color", default = "ffcc00ff")]
-    fill: Color,
-    #[field(label = "Wobble", min = 0.0, max = 1.0, default = 0.0)]
-    wobble: f64,
-    #[field(label = "Seed", default = 1)]
+pub struct BrushLine {
+    #[field(label = "太さ", min = 5.0, max = 100.0, default = 50.0)]
+    thickness: f64,
+    #[field(label = "太さの変化", min = 0.0, max = 100.0, default = 50.0)]
+    variation: f64,
+    #[field(label = "変化の細かさ", min = 2, max = 50, default = 8)]
+    waves: i32,
+    #[field(label = "入り抜き", default = Taper::Both)]
+    taper: Taper,
+    #[field(label = "色", default = "000000ff")]
+    color: Color,
+    #[field(label = "乱数の種", default = 1)]
     seed: Seed,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Choice)]
-enum Outline {
-    #[label("None")]
+enum Taper {
+    #[label("入り")]
+    #[value("start")]
+    Start,
+    #[label("抜き")]
+    #[value("end")]
+    End,
+    #[label("両方")]
+    #[value("both")]
+    Both,
+    #[label("なし")]
+    #[value("none")]
     None,
-    #[label("Thin")]
-    Thin,
-    #[label("Thick")]
-    Thick,
 }
 
-const SIZE: f64 = 100.;
-const CENTER: f64 = SIZE / 2.;
-const RADIUS: f64 = 46.;
+const WIDTH: f64 = 400.;
+const HEIGHT: f64 = 40.;
+const CENTER: f64 = HEIGHT / 2.;
+const TAPER_LENGTH: f64 = WIDTH * 0.3;
+const DEEPEST_DENT: f64 = 0.9;
+const KNOT_SHIFT: f64 = 0.6;
+const STEPS: i32 = 800;
 
-impl Draw for Star {
+impl Draw for BrushLine {
     fn draw(&self) -> Result<String, Invalid> {
-        // Return a validation error only for a rule that the fields cannot say,
-        // such as a rule between two fields.
-        if self.wobble > 0. && self.points > 12 {
-            return Err(Invalid::field(
-                Self::FIELD.wobble,
-                "A star with more than 12 points cannot wobble.",
-            ));
-        }
-
-        // Make every random number from the seed. The same arguments must
-        // always give the same picture.
-        let mut random = Random::new(self.seed.0);
-        let corners = self.points * 2;
-        let mut path = String::new();
-        for corner in 0..corners {
-            let reach = if corner % 2 == 0 { 1. } else { 1. - self.depth };
-            let wobble = 1. - self.wobble * 0.4 * random.next();
-            let angle = TAU * f64::from(corner) / f64::from(corners);
-            let x = CENTER + RADIUS * reach * wobble * angle.sin();
-            let y = CENTER - RADIUS * reach * wobble * angle.cos();
-            let command = if corner == 0 { 'M' } else { 'L' };
-            // Writing to a String never fails.
-            let _ = write!(path, "{command}{x:.2} {y:.2}");
-        }
-        let stroke = match self.outline {
-            Outline::None => String::new(),
-            Outline::Thin => r##" stroke="#000000" stroke-width="1""##.to_owned(),
-            Outline::Thick => r##" stroke="#000000" stroke-width="3""##.to_owned(),
-        };
+        let path = outline(&self.sections());
         let Color {
             red,
             green,
             blue,
             opacity,
-        } = self.fill;
+        } = self.color;
 
-        // The root element needs `width`, `height` and `viewBox`.
         Ok(format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="{SIZE}" height="{SIZE}" viewBox="0 0 {SIZE} {SIZE}"><path d="{path}Z" fill="#{red:02x}{green:02x}{blue:02x}" fill-opacity="{:.3}" stroke-linejoin="round"{stroke}/></svg>"##,
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}"><path d="{path}" fill="#{red:02x}{green:02x}{blue:02x}" fill-opacity="{:.3}"/></svg>"##,
             f64::from(opacity) / 255.
         ))
     }
 }
 
-/// Numbers from 0 to 1 that depend only on the seed.
+struct Section {
+    x: f64,
+    top: f64,
+    bottom: f64,
+}
+
+impl BrushLine {
+    fn sections(&self) -> Vec<Section> {
+        let mut random = Random::new(self.seed.0);
+        let upper = Edge::new(self.waves, &mut random);
+        let lower = Edge::new(self.waves, &mut random);
+        let depth = self.variation / 100. * DEEPEST_DENT;
+
+        (0..=STEPS)
+            .map(|step| {
+                let x = WIDTH * (1. - (PI * f64::from(step) / f64::from(STEPS)).cos()) / 2.;
+                let reach = self.half_thickness() * self.narrowing(x);
+                Section {
+                    x,
+                    top: CENTER - reach * (1. - depth * upper.dent(x)),
+                    bottom: CENTER + reach * (1. - depth * lower.dent(x)),
+                }
+            })
+            .collect()
+    }
+
+    fn half_thickness(&self) -> f64 {
+        HEIGHT * self.thickness / 100. / 2.
+    }
+
+    fn narrowing(&self, x: f64) -> f64 {
+        let tapers_start = matches!(self.taper, Taper::Start | Taper::Both);
+        let tapers_end = matches!(self.taper, Taper::End | Taper::Both);
+        self.end_shape(x, tapers_start) * self.end_shape(WIDTH - x, tapers_end)
+    }
+
+    fn end_shape(&self, distance: f64, tapers: bool) -> f64 {
+        if tapers {
+            ((distance / TAPER_LENGTH).clamp(0., 1.) * FRAC_PI_2).sin()
+        } else {
+            let rest = 1. - (distance / self.half_thickness()).clamp(0., 1.);
+            (1. - rest * rest).sqrt()
+        }
+    }
+}
+
+fn outline(sections: &[Section]) -> String {
+    let top = sections.iter().map(|section| (section.x, section.top));
+    let bottom = sections
+        .iter()
+        .rev()
+        .map(|section| (section.x, section.bottom));
+    let mut path = String::new();
+    for (index, (x, y)) in top.chain(bottom).enumerate() {
+        let command = if index == 0 { 'M' } else { 'L' };
+        let _ = write!(path, "{command}{x:.2} {y:.2}");
+    }
+    path.push('Z');
+    path
+}
+
+struct Knot {
+    x: f64,
+    dent: f64,
+}
+
+struct Edge(Vec<Knot>);
+
+impl Edge {
+    fn new(waves: i32, random: &mut Random) -> Self {
+        let spacing = WIDTH / f64::from(waves);
+        let knots = (0..=waves)
+            .map(|index| {
+                let shift = if index == 0 || index == waves {
+                    0.
+                } else {
+                    KNOT_SHIFT * (random.next() - 0.5)
+                };
+                Knot {
+                    x: spacing * (f64::from(index) + shift),
+                    dent: random.next(),
+                }
+            })
+            .collect();
+        Self(knots)
+    }
+
+    fn dent(&self, x: f64) -> f64 {
+        self.0
+            .windows(2)
+            .find(|pair| x <= pair[1].x)
+            .map_or(0., |pair| {
+                let progress = ((x - pair[0].x) / (pair[1].x - pair[0].x)).clamp(0., 1.);
+                let eased = progress * progress * (3. - 2. * progress);
+                pair[0].dent + (pair[1].dent - pair[0].dent) * eased
+            })
+    }
+}
+
 struct Random(u32);
 
 impl Random {
@@ -113,52 +186,145 @@ impl Random {
     }
 }
 
-// Call `export!` once, with the struct of your drawing function.
-export!(Star);
+export!(BrushLine);
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn star() -> Star {
-        Star {
-            points: 5,
-            depth: 0.5,
-            outline: Outline::None,
-            fill: Color::parse("ffcc00ff").unwrap(),
-            wobble: 0.,
+    fn line() -> BrushLine {
+        BrushLine {
+            thickness: 50.,
+            variation: 50.,
+            waves: 8,
+            taper: Taper::Both,
+            color: Color::parse("000000ff").unwrap(),
             seed: Seed(1),
         }
     }
 
-    #[test]
-    fn a_star_has_two_corners_for_each_point() {
-        let svg = star().draw().ok().unwrap();
-
-        assert_eq!(svg.matches('L').count(), 9);
-        assert!(svg.contains(r##"fill="#ffcc00""##));
+    fn svg(line: &BrushLine) -> String {
+        line.draw().ok().unwrap()
     }
 
-    #[test]
-    fn the_same_arguments_give_the_same_picture() {
-        let wobbly = || Star {
-            wobble: 1.,
-            seed: Seed(42),
-            ..star()
-        };
-
-        assert_eq!(wobbly().draw().ok(), wobbly().draw().ok());
-        assert_ne!(wobbly().draw().ok(), star().draw().ok());
+    fn thickness_at(line: &BrushLine, x: f64) -> f64 {
+        let section = line
+            .sections()
+            .into_iter()
+            .find(|section| section.x >= x)
+            .unwrap();
+        section.bottom - section.top
     }
 
+    // 線は、指定の色と不透明度の1つの図形である。
     #[test]
-    fn a_star_with_many_points_cannot_wobble() {
-        let star = Star {
-            points: 13,
-            wobble: 0.5,
-            ..star()
+    fn the_line_is_one_shape_with_the_given_color_and_opacity() {
+        let svg = svg(&BrushLine {
+            color: Color::parse("12ab3400").unwrap(),
+            ..line()
+        });
+
+        assert_eq!(svg.matches("<path").count(), 1);
+        assert!(svg.contains(r##"fill="#12ab34" fill-opacity="0.000""##));
+    }
+
+    // 同じ値からは、同じ絵ができる。
+    #[test]
+    fn the_same_values_give_the_same_picture() {
+        assert_eq!(svg(&line()), svg(&line()));
+    }
+
+    // 乱数の種を変えると、絵が変わる。
+    #[test]
+    fn another_seed_gives_another_picture() {
+        let other = BrushLine {
+            seed: Seed(2),
+            ..line()
         };
 
-        assert!(star.draw().is_err());
+        assert_ne!(svg(&line()), svg(&other));
+    }
+
+    // 太さの変化が0なら、中ほどの太さは指定の太さで一定である。
+    #[test]
+    fn the_middle_has_the_given_thickness_without_variation() {
+        let even = BrushLine {
+            variation: 0.,
+            ..line()
+        };
+
+        for x in [150., 200., 250.] {
+            assert!((thickness_at(&even, x) - 20.).abs() < 1e-9);
+        }
+    }
+
+    // 太さの変化があると、中ほどの太さが場所によって変わる。
+    #[test]
+    fn the_thickness_changes_along_the_line_with_variation() {
+        let middle: Vec<f64> = line()
+            .sections()
+            .iter()
+            .filter(|section| (TAPER_LENGTH..=WIDTH - TAPER_LENGTH).contains(&section.x))
+            .map(|section| section.bottom - section.top)
+            .collect();
+        let thickest = middle.iter().copied().fold(f64::MIN, f64::max);
+        let thinnest = middle.iter().copied().fold(f64::MAX, f64::min);
+
+        assert!(thickest - thinnest > 2.);
+    }
+
+    // 入り抜きで選んだ側の端だけが、細くなる。
+    #[test]
+    fn only_the_chosen_ends_are_thin() {
+        for (taper, thin_start, thin_end) in [
+            (Taper::Start, true, false),
+            (Taper::End, false, true),
+            (Taper::Both, true, true),
+            (Taper::None, false, false),
+        ] {
+            let line = BrushLine {
+                variation: 0.,
+                taper,
+                ..line()
+            };
+
+            assert_eq!(thickness_at(&line, 20.) < 10., thin_start);
+            assert_eq!(thickness_at(&line, WIDTH - 20.) < 10., thin_end);
+        }
+    }
+
+    // 最小と最大の値をどう組み合わせても、線は途切れず、絵の枠に収まる。
+    #[test]
+    fn the_line_is_unbroken_and_inside_the_frame_at_all_limits() {
+        for thickness in [5., 100.] {
+            for variation in [0., 100.] {
+                for waves in [2, 50] {
+                    for taper in [Taper::Start, Taper::End, Taper::Both, Taper::None] {
+                        for seed in [0, 1, u32::MAX] {
+                            let sections = BrushLine {
+                                thickness,
+                                variation,
+                                waves,
+                                taper,
+                                seed: Seed(seed),
+                                ..line()
+                            }
+                            .sections();
+
+                            assert!(sections.iter().all(|section| {
+                                (0. ..=WIDTH).contains(&section.x)
+                                    && (0. ..=HEIGHT).contains(&section.top)
+                                    && (0. ..=HEIGHT).contains(&section.bottom)
+                            }));
+                            assert!(
+                                sections[1..sections.len() - 1]
+                                    .iter()
+                                    .all(|section| section.top < section.bottom)
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }
