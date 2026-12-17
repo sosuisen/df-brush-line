@@ -15,7 +15,7 @@ The name in the menu of the app is 「筆の横線」. The labels are in Japanes
 | 太さの変化 | `variation` | 0 to 100 | 50 | How much thinner the line can become. With 0, the thickness does not change. |
 | 変化の細かさ | `waves` | 2 to 50 | 8 | How many times the thickness changes from end to end. |
 | 入り抜き | `taper` | `start`, `end`, `both`, `none` | `both` | The ends that become thin. The other ends are round. |
-| 色 | `color` | a color | `000000ff` | The color and the opacity. |
+| 色 | `color` | a color | `000000` | The color of the line. |
 | 乱数の種 | `seed` | a whole number | 1 | The same seed gives the same line. |
 
 The app stretches the figure to its frame. A wide frame makes the changes of the thickness longer. A tall frame makes the line thicker.
