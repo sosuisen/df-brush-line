@@ -23,7 +23,7 @@ pub struct BrushLine {
     taper: Taper,
     #[field(label = "色", default = "000000")]
     color: Color,
-    #[field(label = "乱数の種", default = 1)]
+    #[field(label = "シード", default = 1)]
     seed: Seed,
 }
 
@@ -228,7 +228,7 @@ mod tests {
         assert_eq!(svg(&line()), svg(&line()));
     }
 
-    // 乱数の種を変えると、絵が変わる。
+    // シードを変えると、絵が変わる。
     #[test]
     fn another_seed_gives_another_picture() {
         let other = BrushLine {
