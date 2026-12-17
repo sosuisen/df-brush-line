@@ -21,7 +21,7 @@ pub struct BrushLine {
     waves: i32,
     #[field(label = "入り抜き", default = Taper::Both)]
     taper: Taper,
-    #[field(label = "色", default = "000000ff")]
+    #[field(label = "色", default = "000000")]
     color: Color,
     #[field(label = "乱数の種", default = 1)]
     seed: Seed,
@@ -54,16 +54,10 @@ const STEPS: i32 = 800;
 impl Draw for BrushLine {
     fn draw(&self) -> Result<String, Invalid> {
         let path = outline(&self.sections());
-        let Color {
-            red,
-            green,
-            blue,
-            opacity,
-        } = self.color;
+        let color = self.color.hex();
 
         Ok(format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}"><path d="{path}" fill="#{red:02x}{green:02x}{blue:02x}" fill-opacity="{:.3}"/></svg>"##,
-            f64::from(opacity) / 255.
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}"><path d="{path}" fill="#{color}"/></svg>"##
         ))
     }
 }
@@ -198,7 +192,7 @@ mod tests {
             variation: 50.,
             waves: 8,
             taper: Taper::Both,
-            color: Color::parse("000000ff").unwrap(),
+            color: Color::parse("000000").unwrap(),
             seed: Seed(1),
         }
     }
@@ -216,16 +210,16 @@ mod tests {
         section.bottom - section.top
     }
 
-    // 線は、指定の色と不透明度の1つの図形である。
+    // 線は、指定の色の1つの図形である。
     #[test]
-    fn the_line_is_one_shape_with_the_given_color_and_opacity() {
+    fn the_line_is_one_shape_with_the_given_color() {
         let svg = svg(&BrushLine {
-            color: Color::parse("12ab3400").unwrap(),
+            color: Color::parse("12ab34").unwrap(),
             ..line()
         });
 
         assert_eq!(svg.matches("<path").count(), 1);
-        assert!(svg.contains(r##"fill="#12ab34" fill-opacity="0.000""##));
+        assert!(svg.contains(r##"fill="#12ab34""##));
     }
 
     // 同じ値からは、同じ絵ができる。
