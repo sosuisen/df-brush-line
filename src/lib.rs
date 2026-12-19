@@ -8,8 +8,11 @@ use drawing_function_sdk::{Arguments, Choice, Color, Draw, Invalid, Seed, export
 /// The values that the user gives for one brush line.
 #[derive(Arguments)]
 #[drawing_function(
-    name = "筆の横線",
-    description = "筆で書いたように太さが変わる横線を描きます。",
+    name(en = "Brush line", ja = "筆の横線"),
+    description(
+        en = "Draws a horizontal line whose thickness changes like a brush stroke.",
+        ja = "筆で書いたように太さが変わる横線を描きます。"
+    ),
     plugin_version = 1
 )]
 pub struct BrushLine {
