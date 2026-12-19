@@ -5,8 +5,6 @@
 A **drawing function** for [sss-zine](https://github.com/sosuisen/sss-zine).
 It draws one horizontal line that looks drawn with a brush. The thickness of the line changes at random.
 
-The name in the menu of the app is 「筆の横線」.
-
 ## Fields
 
 | Label | Field | Range | Default | Meaning |
