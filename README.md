@@ -5,18 +5,18 @@
 A **drawing function** for [sss-zine](https://github.com/sosuisen/sss-zine).
 It draws one horizontal line that looks drawn with a brush. The thickness of the line changes at random.
 
-The name in the menu of the app is 「筆の横線」. The labels are in Japanese.
+The name in the menu of the app is 「筆の横線」.
 
 ## Fields
 
 | Label | Field | Range | Default | Meaning |
 | --- | --- | --- | --- | --- |
-| 太さ | `thickness` | 5 to 100 | 50 | The largest thickness, in percent of the height of the figure. |
-| 太さの変化 | `variation` | 0 to 100 | 50 | How much thinner the line can become. With 0, the thickness does not change. |
-| 変化の細かさ | `waves` | 2 to 50 | 8 | How many times the thickness changes from end to end. |
-| 入り抜き | `taper` | `start`, `end`, `both`, `none` | `both` | The ends that become thin. The other ends are round. |
-| 色 | `color` | a color | `000000` | The color of the line. |
-| シード | `seed` | a whole number | 1 | The same seed gives the same line. |
+| Thickness | `thickness` | 5 to 100 | 50 | The largest thickness, in percent of the height of the figure. |
+| Thickness change | `variation` | 0 to 100 | 50 | How much thinner the line can become. With 0, the thickness does not change. |
+| Change detail | `waves` | 2 to 50 | 8 | How many times the thickness changes from end to end. |
+| Taper | `taper` | `start`, `end`, `both`, `none` | `both` | The ends that become thin. The other ends are round. |
+| Color | `color` | a color | `000000` | The color of the line. |
+| Seed | `seed` | a whole number | 1 | The same seed gives the same line. |
 
 The app stretches the figure to its frame. A wide frame makes the changes of the thickness longer. A tall frame makes the line thicker.
 
