@@ -13,32 +13,47 @@ use drawing_function_sdk::{Arguments, Choice, Color, Draw, Invalid, Seed, export
     plugin_version = 1
 )]
 pub struct BrushLine {
-    #[field(label = "太さ", min = 5.0, max = 100.0, default = 50.0)]
+    #[field(
+        label(en = "Thickness", ja = "太さ"),
+        min = 5.0,
+        max = 100.0,
+        default = 50.0
+    )]
     thickness: f64,
-    #[field(label = "太さの変化", min = 0.0, max = 100.0, default = 50.0)]
+    #[field(
+        label(en = "Thickness change", ja = "太さの変化"),
+        min = 0.0,
+        max = 100.0,
+        default = 50.0
+    )]
     variation: f64,
-    #[field(label = "変化の細かさ", min = 2, max = 50, default = 8)]
+    #[field(
+        label(en = "Change detail", ja = "変化の細かさ"),
+        min = 2,
+        max = 50,
+        default = 8
+    )]
     waves: i32,
-    #[field(label = "入り抜き", default = Taper::Both)]
+    #[field(label(en = "Taper", ja = "入り抜き"), default = Taper::Both)]
     taper: Taper,
-    #[field(label = "色", default = "000000")]
+    #[field(label(en = "Color", ja = "色"), default = "000000")]
     color: Color,
-    #[field(label = "シード", default = 1)]
+    #[field(label(en = "Seed", ja = "シード"), default = 1)]
     seed: Seed,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Choice)]
 enum Taper {
-    #[label("入り")]
+    #[label(en = "Start", ja = "入り")]
     #[value("start")]
     Start,
-    #[label("抜き")]
+    #[label(en = "End", ja = "抜き")]
     #[value("end")]
     End,
-    #[label("両方")]
+    #[label(en = "Both", ja = "両方")]
     #[value("both")]
     Both,
-    #[label("なし")]
+    #[label(en = "None", ja = "なし")]
     #[value("none")]
     None,
 }
