@@ -25,7 +25,7 @@ You need [Rust](https://rustup.rs/), installed with rustup.
 ```
 cargo preview           # open a window that draws the line
 cargo test              # run the tests
-cargo wasm              # build and check dist/df-brush-line.wasm
+cargo wasm              # build and check dist/sosuisen.df-brush-line.wasm
 ./install.sh            # macOS and Linux: copy the plugin file into the app
 .\install.ps1           # Windows: copy the plugin file into the app
 ```

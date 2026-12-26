@@ -8,6 +8,7 @@ use drawing_function_sdk::{Arguments, Choice, Color, Draw, Invalid, Seed, export
 /// The values that the user gives for one brush line.
 #[derive(Arguments)]
 #[drawing_function(
+    namespace = "sosuisen",
     name(en = "Brush line", ja = "筆の横線"),
     description(
         en = "Draws a horizontal line whose thickness changes like a brush stroke.",
